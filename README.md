@@ -78,14 +78,13 @@ Digisin/
 ### Cài đặt
 
 **Fix lỗi PowerShell khi chạy `npm` hoặc `node` (lỗi như hình dưới):**
+<img width="1018" height="171" alt="image" src="https://github.com/user-attachments/assets/bc12f4f8-afa2-4ade-9b3f-6b610d4f05d5" />
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
 Sau đó nhấn **A** và Enter.  
-
-<img width="1018" height="171" alt="image" src="https://github.com/user-attachments/assets/bc12f4f8-afa2-4ade-9b3f-6b610d4f05d5" />
 
 ---
 
