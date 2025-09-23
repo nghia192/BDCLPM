@@ -77,7 +77,7 @@ Digisin/
 
 ### Cài đặt
 
-**Fix lỗi PowerShell khi chạy `npm` hoặc `node`:**
+**Fix lỗi PowerShell khi chạy `npm` hoặc `node` (lỗi như hình dưới):**
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
