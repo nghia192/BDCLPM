@@ -47,6 +47,7 @@ export {
   setDoc,
   deleteDoc,
   Timestamp,
+  auth,
 };
 
 // Staff Management Functions

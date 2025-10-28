@@ -84,3 +84,7 @@ ehthumbs.db
 .DS_Store
 .AppleDouble
 .LSOverride 
+
+create-admin.html
+add-admin-user.js
+staff-security-features.md

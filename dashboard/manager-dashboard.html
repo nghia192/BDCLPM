@@ -1773,7 +1773,8 @@
             autoSyncNewPaidOrders,            getCashierNameById,
             enhanceFinanceTransactionWithCashierName,
             createFirebaseUser,
-            logout
+            logout,
+            auth
         } from './firebase-manager.js';
         
         // Import Toast functions
@@ -1843,6 +1844,7 @@
         
         window.createFirebaseUser = createFirebaseUser;
         window.logout = logout;
+        window.auth = auth;
     </script>    
     <script src="manager-script.js"></script>
     <script src="overview-functions.js"></script>

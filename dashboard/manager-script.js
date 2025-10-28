@@ -256,6 +256,18 @@ document.addEventListener("DOMContentLoaded", async function () {
   lucide.createIcons();
   showTab("overview");
 
+  // Setup auth state listener to refresh staff table when auth changes
+  if (window.auth) {
+    window.auth.onAuthStateChanged((user) => {
+      console.log('Auth state changed:', user ? user.uid : 'No user');
+      // Refresh staff table if currently viewing staff tab
+      const staffTab = document.getElementById('staff-tab');
+      if (staffTab && staffTab.classList.contains('active')) {
+        renderStaffTable();
+      }
+    });
+  }
+
   // Wait for Firebase functions to be available
   const checkFirebaseFunctions = () => {
     const requiredFunctions = [
@@ -417,12 +429,13 @@ async function updateDashboardStats() {
   }
   if (activeStaff) {
     try {
-      const activeStaffCount = await getActiveStaffCount();
+      const activeStaffCount = await getFilteredActiveStaffCount();
       activeStaff.textContent = activeStaffCount.toString();
     } catch (error) {
-      console.error("Error getting active staff count:", error);
+      console.error("Error getting filtered active staff count:", error);
       // Fallback to local data if Firebase call fails
-      const activeStaffCount = managerStaffData.filter(
+      const filteredStaff = filterStaffListForCurrentUser(managerStaffData);
+      const activeStaffCount = filteredStaff.filter(
         (staff) => staff.status === "active"
       ).length;
       activeStaff.textContent = activeStaffCount.toString();
@@ -521,7 +534,10 @@ async function renderStaffTable() {
     `;
 
     // Get staff data from Firestore
-    const staffList = await getAllStaff();
+    const allStaffList = await getAllStaff();
+
+    // Filter staff list based on current user permissions
+    const staffList = filterStaffListForCurrentUser(allStaffList);
 
     // Clear loading indicator
     tbody.innerHTML = "";
@@ -553,6 +569,7 @@ async function renderStaffTable() {
                 </span>
             </td>
             <td>
+                ${canEditStaff() ? `
                 <button class="btn btn-sm btn-outline-primary me-1" onclick="editStaff('${
                   staff.uid || staff.id
                 }')">
@@ -562,7 +579,7 @@ async function renderStaffTable() {
                   staff.uid || staff.id
                 }')">
                     <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
-                </button>
+                </button>` : '<span class="text-muted small">Không có quyền thao tác</span>'}
             </td>
         `;
       tbody.appendChild(row);
@@ -636,8 +653,57 @@ function showAddStaffModal() {
   modal.show();
 }
 
+// Function to check if current user can edit staff
+function canEditStaff() {
+  const allowedUID = "aHXIHZJd2NPQc4VDXnzag8JlRkX2";
+  const currentUserUID = window.auth?.currentUser?.uid;
+  return currentUserUID === allowedUID;
+}
+
+// Function to filter staff list based on current user permissions
+function filterStaffListForCurrentUser(staffList) {
+  const specialUID = "aHXIHZJd2NPQc4VDXnzag8JlRkX2";
+  const currentUserUID = window.auth?.currentUser?.uid;
+  
+  // If current user is the special user, show all staff
+  if (currentUserUID === specialUID) {
+    return staffList;
+  }
+  
+  // For other users, hide the special user from the list
+  return staffList.filter(staff => (staff.uid || staff.id) !== specialUID);
+}
+
+// Function to get filtered active staff count
+async function getFilteredActiveStaffCount() {
+  try {
+    const allStaff = await getAllStaff();
+    const filteredStaff = filterStaffListForCurrentUser(allStaff);
+    return filteredStaff.filter(staff => staff.status === 'active').length;
+  } catch (error) {
+    console.error("Error getting filtered active staff count:", error);
+    // Fallback to local data if Firebase call fails
+    const filteredStaff = filterStaffListForCurrentUser(managerStaffData);
+    return filteredStaff.filter(staff => staff.status === "active").length;
+  }
+}
+
 async function editStaff(staffId) {
   try {
+    // Check if current user has permission to edit staff
+    if (!canEditStaff()) {
+      showToast("Bạn không có quyền chỉnh sửa thông tin nhân viên", "error");
+      return;
+    }
+
+    // Additional check: prevent editing the special user by other users
+    const specialUID = "aHXIHZJd2NPQc4VDXnzag8JlRkX2";
+    const currentUserUID = window.auth?.currentUser?.uid;
+    if (staffId === specialUID && currentUserUID !== specialUID) {
+      showToast("Không thể chỉnh sửa thông tin nhân viên này", "error");
+      return;
+    }
+
     // Get staff data from Firestore
     const staff = await getStaffById(staffId);
     if (!staff) {
@@ -703,6 +769,20 @@ async function editStaff(staffId) {
 }
 
 async function deleteStaff(staffId) {
+  // Check if current user has permission to delete staff
+  if (!canEditStaff()) {
+    showToast("Bạn không có quyền xóa nhân viên", "error");
+    return;
+  }
+
+  // Additional check: prevent deleting the special user by other users
+  const specialUID = "aHXIHZJd2NPQc4VDXnzag8JlRkX2";
+  const currentUserUID = window.auth?.currentUser?.uid;
+  if (staffId === specialUID && currentUserUID !== specialUID) {
+    showToast("Không thể xóa nhân viên này", "error");
+    return;
+  }
+
   if (confirm("Bạn có chắc chắn muốn xóa nhân viên này?")) {
     try {
       await deleteStaffMember(staffId);
@@ -753,6 +833,12 @@ async function saveStaff() {
       status: "active",
     };
     if (editId) {
+      // Check if current user has permission to edit staff
+      if (!canEditStaff()) {
+        showToast("Bạn không có quyền chỉnh sửa thông tin nhân viên", "error");
+        return;
+      }
+
       // Edit existing staff
       const changePasswordCheckbox = document.getElementById(
         "changePasswordCheckbox"
@@ -3915,3 +4001,8 @@ async function printInvoice(transactionId) {
     showToast("Lỗi khi in hóa đơn", "error");
   }
 }
+
+// Make functions globally available
+window.canEditStaff = canEditStaff;
+window.filterStaffListForCurrentUser = filterStaffListForCurrentUser;
+window.getFilteredActiveStaffCount = getFilteredActiveStaffCount;
